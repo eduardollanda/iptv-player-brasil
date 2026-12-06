@@ -17,23 +17,27 @@ export default function Home() {
   
   useEffect(() => {
     if (!initialized.current) {
-      initialize();
+      // Check localStorage directly before initializing
+      const storedPlaylists = typeof window !== 'undefined' 
+        ? localStorage.getItem('iptv_playlists') 
+        : null;
       
-      // Add sample playlist if no playlists exist
-      // Check after a small delay to ensure initialize() has completed
-      setTimeout(() => {
-        const currentPlaylists = useAppStore.getState().playlists;
-        if (currentPlaylists.length === 0) {
-          addPlaylist({
-            id: 'sample-playlist',
-            name: 'Canais Exemplo',
-            url: 'sample',
-            channels: sampleChannels,
-            lastUpdated: new Date(),
-            isActive: true,
-          });
-        }
-      }, 100);
+      const hasPlaylists = storedPlaylists && JSON.parse(storedPlaylists).length > 0;
+      
+      // Add sample playlist BEFORE initialization if no playlists exist
+      if (!hasPlaylists) {
+        addPlaylist({
+          id: 'sample-playlist',
+          name: 'Canais Exemplo',
+          url: 'sample',
+          channels: sampleChannels,
+          lastUpdated: new Date(),
+          isActive: true,
+        });
+      }
+      
+      // Now initialize to load everything
+      initialize();
       
       initialized.current = true;
     }
