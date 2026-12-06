@@ -94,11 +94,9 @@ export default function PlaylistManager() {
   
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger>
-        <Button>
-          <Plus className="w-4 h-4 mr-2" />
-          Adicionar Playlist
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <Plus className="w-4 h-4 mr-2" />
+        Adicionar Playlist
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
