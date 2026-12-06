@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAppStore } from '@/lib/store';
 import { sampleChannels } from '@/lib/sample-data';
 import Sidebar from '@/components/Sidebar';
@@ -13,22 +13,31 @@ export const dynamic = 'force-dynamic';
 
 export default function Home() {
   const { initialize, playlists, addPlaylist, selectedCategory } = useAppStore();
+  const initialized = useRef(false);
   
   useEffect(() => {
-    initialize();
-    
-    // Add sample playlist if no playlists exist
-    if (playlists.length === 0) {
-      addPlaylist({
-        id: 'sample-playlist',
-        name: 'Canais Exemplo',
-        url: 'sample',
-        channels: sampleChannels,
-        lastUpdated: new Date(),
-        isActive: true,
-      });
+    if (!initialized.current) {
+      initialize();
+      
+      // Add sample playlist if no playlists exist
+      // Check after a small delay to ensure initialize() has completed
+      setTimeout(() => {
+        const currentPlaylists = useAppStore.getState().playlists;
+        if (currentPlaylists.length === 0) {
+          addPlaylist({
+            id: 'sample-playlist',
+            name: 'Canais Exemplo',
+            url: 'sample',
+            channels: sampleChannels,
+            lastUpdated: new Date(),
+            isActive: true,
+          });
+        }
+      }, 100);
+      
+      initialized.current = true;
     }
-  }, []);
+  }, [initialize, addPlaylist]);
   
   const currentCategory = categories.find(c => c.id === selectedCategory);
   
