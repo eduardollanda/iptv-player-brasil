@@ -90,7 +90,6 @@ export default function VideoPlayer({ channel, autoplay = true }: VideoPlayerPro
           startFragPrefetch: false,
           testBandwidth: true,
           progressive: false,
-          lowLatencyMode: false,
           fpsDroppedMonitoringPeriod: 5000,
           fpsDroppedMonitoringThreshold: 0.2,
           appendErrorMaxRetry: 3,
