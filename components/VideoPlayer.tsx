@@ -50,14 +50,53 @@ export default function VideoPlayer({ channel, autoplay = true }: VideoPlayerPro
     video.volume = playerSettings.volume;
     setVolume(playerSettings.volume);
     
+    // Add error listener for video element
+    const handleVideoError = () => {
+      setIsLoading(false);
+      setError('Erro ao carregar o vídeo. Verifique se o stream está disponível.');
+    };
+    
+    video.addEventListener('error', handleVideoError);
+    
     // Check if the URL is HLS
     if (channel.url.includes('.m3u8') || channel.url.includes('m3u')) {
       if (Hls.isSupported()) {
         // Use HLS.js
         const hls = new Hls({
           enableWorker: true,
-          lowLatencyMode: true,
+          lowLatencyMode: false,
           backBufferLength: 90,
+          maxBufferLength: 30,
+          maxMaxBufferLength: 600,
+          maxBufferSize: 60 * 1000 * 1000,
+          maxBufferHole: 0.5,
+          highBufferWatchdogPeriod: 2,
+          nudgeOffset: 0.1,
+          nudgeMaxRetry: 3,
+          maxFragLookUpTolerance: 0.25,
+          liveSyncDurationCount: 3,
+          liveMaxLatencyDurationCount: Infinity,
+          liveDurationInfinity: false,
+          enableSoftwareAES: true,
+          manifestLoadingTimeOut: 10000,
+          manifestLoadingMaxRetry: 2,
+          manifestLoadingRetryDelay: 1000,
+          levelLoadingTimeOut: 10000,
+          levelLoadingMaxRetry: 4,
+          levelLoadingRetryDelay: 1000,
+          fragLoadingTimeOut: 20000,
+          fragLoadingMaxRetry: 6,
+          fragLoadingRetryDelay: 1000,
+          startFragPrefetch: false,
+          testBandwidth: true,
+          progressive: false,
+          lowLatencyMode: false,
+          fpsDroppedMonitoringPeriod: 5000,
+          fpsDroppedMonitoringThreshold: 0.2,
+          appendErrorMaxRetry: 3,
+          xhrSetup: (xhr: XMLHttpRequest, url: string) => {
+            xhr.withCredentials = false;
+          },
         });
         
         hlsRef.current = hls;
@@ -76,19 +115,27 @@ export default function VideoPlayer({ channel, autoplay = true }: VideoPlayerPro
         });
         
         hls.on(Hls.Events.ERROR, (event, data) => {
+          console.error('HLS Error:', data);
+          
           if (data.fatal) {
             setIsLoading(false);
             switch (data.type) {
               case Hls.ErrorTypes.NETWORK_ERROR:
+                console.error('Network error, trying to recover...');
                 setError('Erro de rede. Tentando reconectar...');
-                hls.startLoad();
+                setTimeout(() => {
+                  hls.startLoad();
+                }, 1000);
                 break;
               case Hls.ErrorTypes.MEDIA_ERROR:
+                console.error('Media error, trying to recover...');
                 setError('Erro de mídia. Tentando recuperar...');
                 hls.recoverMediaError();
                 break;
               default:
-                setError('Erro ao carregar o stream');
+                console.error('Fatal error, cannot recover');
+                setError('Erro ao carregar o stream. O canal pode estar offline ou inacessível.');
+                hls.destroy();
                 break;
             }
           }
@@ -97,6 +144,7 @@ export default function VideoPlayer({ channel, autoplay = true }: VideoPlayerPro
         return () => {
           hls.destroy();
           hlsRef.current = null;
+          video.removeEventListener('error', handleVideoError);
         };
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         // Native HLS support (Safari)
@@ -133,6 +181,7 @@ export default function VideoPlayer({ channel, autoplay = true }: VideoPlayerPro
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
+      video.removeEventListener('error', handleVideoError);
     };
   }, [channel.url, autoplay, playerSettings.autoplay, playerSettings.volume]);
   

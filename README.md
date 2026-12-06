@@ -2,6 +2,14 @@
 
 Player IPTV moderno e funcional com interface bonita, categorização automática de canais, favoritos, e suporte completo a playlists M3U/M3U8.
 
+## 🆕 Novidades (Última Atualização)
+
+- ✅ **30 canais gratuitos** incluídos (Cultura, Brasil, Senado, Câmara, CNN Brasil, BandNews, RecordNews, Canal Curta, e muito mais!)
+- ✅ **Correções de CORS**: Streams externos agora carregam corretamente
+- ✅ **HLS.js otimizado**: Melhor reprodução e retry automático
+- ✅ **Tratamento de erros aprimorado**: Mensagens claras quando algo dá errado
+- ✅ **Instruções completas**: Veja `INSTRUCOES_PLAYLIST.md` para adicionar suas playlists
+
 ## ✨ Funcionalidades
 
 ### 🎯 Principais
@@ -122,7 +130,11 @@ Este é um **player de tecnologia IPTV** (a ferramenta em si é totalmente legal
 - Use **streams públicos autorizados**
 - Respeite os **direitos autorais**
 
-O aplicativo inclui alguns canais públicos brasileiros como exemplo demonstrativo.
+O aplicativo inclui **30 canais públicos brasileiros** como exemplo demonstrativo.
+
+## 📖 Instruções Detalhadas
+
+Para adicionar suas próprias playlists com centenas ou milhares de canais, consulte o arquivo **`INSTRUCOES_PLAYLIST.md`** incluído no projeto.
 
 ## 🔧 Configurações
 
