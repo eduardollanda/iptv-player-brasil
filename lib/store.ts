@@ -67,11 +67,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   addPlaylist: (playlist) => {
     const playlists = [...get().playlists, playlist];
     storage.savePlaylists(playlists);
-    set({ playlists });
     
-    // If this is the first playlist, make it active
+    // If this is the first playlist, make it active immediately
     if (playlists.length === 1) {
-      get().setActivePlaylist(playlist.id);
+      storage.setActivePlaylistId(playlist.id);
+      set({ 
+        playlists,
+        activePlaylistId: playlist.id,
+        channels: playlist.channels
+      });
+    } else {
+      set({ playlists });
     }
   },
   
@@ -141,17 +147,38 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   
   initialize: () => {
-    const playlists = storage.getPlaylists();
-    const activeId = storage.getActivePlaylistId();
-    const activePlaylist = playlists.find(p => p.id === activeId) || playlists[0];
-    
-    get().loadFavorites();
-    
-    set({
-      playlists,
-      activePlaylistId: activePlaylist?.id || null,
-      channels: activePlaylist?.channels || [],
-      playerSettings: storage.getSettings(),
+    // Import sample data dynamically to avoid issues
+    import('@/lib/sample-data').then(({ sampleChannels }) => {
+      let playlists = storage.getPlaylists();
+      
+      // If no playlists exist, create a sample playlist
+      if (playlists.length === 0) {
+        const samplePlaylist = {
+          id: 'sample-playlist',
+          name: 'Canais Exemplo',
+          url: 'sample',
+          channels: sampleChannels,
+          lastUpdated: new Date(),
+          isActive: true,
+        };
+        playlists = [samplePlaylist];
+        storage.savePlaylists(playlists);
+        storage.setActivePlaylistId(samplePlaylist.id);
+      }
+      
+      // Load favorites
+      get().loadFavorites();
+      
+      // Set initial state
+      const activeId = storage.getActivePlaylistId();
+      const activePlaylist = playlists.find(p => p.id === activeId) || playlists[0];
+      
+      set({
+        playlists,
+        activePlaylistId: activePlaylist?.id || null,
+        channels: activePlaylist?.channels || [],
+        playerSettings: storage.getSettings(),
+      });
     });
   },
 }));

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '@/lib/store';
-import { sampleChannels } from '@/lib/sample-data';
 import Sidebar from '@/components/Sidebar';
 import SearchBar from '@/components/SearchBar';
 import ChannelGrid from '@/components/ChannelGrid';
@@ -12,36 +11,16 @@ import { categories } from '@/lib/categories';
 export const dynamic = 'force-dynamic';
 
 export default function Home() {
-  const { initialize, playlists, addPlaylist, selectedCategory } = useAppStore();
+  const { initialize, selectedCategory } = useAppStore();
   const initialized = useRef(false);
   
+  // Initialize store on mount (will auto-load sample playlist if needed)
   useEffect(() => {
     if (!initialized.current) {
-      // Check localStorage directly before initializing
-      const storedPlaylists = typeof window !== 'undefined' 
-        ? localStorage.getItem('iptv_playlists') 
-        : null;
-      
-      const hasPlaylists = storedPlaylists && JSON.parse(storedPlaylists).length > 0;
-      
-      // Add sample playlist BEFORE initialization if no playlists exist
-      if (!hasPlaylists) {
-        addPlaylist({
-          id: 'sample-playlist',
-          name: 'Canais Exemplo',
-          url: 'sample',
-          channels: sampleChannels,
-          lastUpdated: new Date(),
-          isActive: true,
-        });
-      }
-      
-      // Now initialize to load everything
-      initialize();
-      
       initialized.current = true;
+      initialize();
     }
-  }, [initialize, addPlaylist]);
+  }, [initialize]);
   
   const currentCategory = categories.find(c => c.id === selectedCategory);
   
