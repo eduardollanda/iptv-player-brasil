@@ -129,9 +129,9 @@ export async function fetchPublicUrl(
   }
 }
 
-export async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+export async function readLimitedBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
   const reader = response.body?.getReader();
-  if (!reader) return "";
+  if (!reader) return new Uint8Array();
 
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -154,5 +154,10 @@ export async function readLimitedText(response: Response, maxBytes: number): Pro
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(merged);
+  return merged;
+}
+
+export async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+  const bytes = await readLimitedBytes(response, maxBytes);
+  return new TextDecoder().decode(bytes);
 }

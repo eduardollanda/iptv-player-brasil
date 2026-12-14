@@ -10,10 +10,19 @@ interface VideoPlayerProps {
 }
 
 function proxiedUrl(channel: Channel): string {
-  const base = `/api/proxy?url=${encodeURIComponent(channel.url)}`;
-  return channel.referrer
-    ? `${base}&referrer=${encodeURIComponent(channel.referrer)}`
-    : base;
+  const params = new URLSearchParams({ url: channel.url });
+  if (channel.referrer) params.set("referrer", channel.referrer);
+  return `/api/proxy?${params.toString()}`;
+}
+
+function isHlsUrl(url: string): boolean {
+  return (
+    url.includes(".m3u8") ||
+    url.includes(".m3u") ||
+    url.includes("/hls/") ||
+    url.includes("playlist") ||
+    url.includes("manifest")
+  );
 }
 
 export default function VideoPlayer({ channel }: VideoPlayerProps) {
@@ -28,6 +37,10 @@ export default function VideoPlayer({ channel }: VideoPlayerProps) {
     const video = videoRef.current;
     if (!video || !channel) return;
 
+    let cancelled = false;
+    let networkRetries = 0;
+    const maxNetworkRetries = 3;
+
     setLoading(true);
     setError(null);
     setPlaying(false);
@@ -38,59 +51,86 @@ export default function VideoPlayer({ channel }: VideoPlayerProps) {
     }
 
     const src = proxiedUrl(channel);
-    const isHls =
-      channel.url.includes(".m3u8") ||
-      channel.url.includes(".m3u") ||
-      channel.url.includes("/hls/") ||
-      channel.url.includes("playlist");
+    const hlsNeeded = isHlsUrl(channel.url);
 
-    if (isHls && Hls.isSupported()) {
+    if (hlsNeeded && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
         maxBufferLength: 30,
         fragLoadingMaxRetry: 4,
-        manifestLoadingMaxRetry: 4,
+        manifestLoadingMaxRetry: 3,
+        // Playlists longas (JWT Pluto) precisam de URL completa sem truncar
+        xhrSetup(xhr) {
+          xhr.withCredentials = false;
+        },
       });
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (cancelled) return;
         setLoading(false);
+        setError(null);
+        networkRetries = 0;
         video.play().then(() => setPlaying(true)).catch(() => {
           setError("Clique em play para iniciar");
         });
       });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return;
+        if (cancelled || !data.fatal) return;
         setLoading(false);
+
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          setError("Erro de rede no stream. Tentando novamente...");
-          hls.startLoad();
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          networkRetries += 1;
+          if (networkRetries <= maxNetworkRetries) {
+            setError(`Erro de rede no stream. Tentando novamente (${networkRetries}/${maxNetworkRetries})...`);
+            hls.startLoad();
+            return;
+          }
+          setError(
+            "Não foi possível carregar este stream (rede/CORS ou link offline). Tente outro canal — streams públicos caem com frequência."
+          );
+          hls.stopLoad();
+          return;
+        }
+
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           setError("Erro de mídia. Recuperando...");
           hls.recoverMediaError();
-        } else {
-          setError("Não foi possível reproduzir este canal");
+          return;
         }
+
+        setError("Não foi possível reproduzir este canal (formato ou DRM incompatível).");
       });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl") || !isHls) {
+    } else if (video.canPlayType("application/vnd.apple.mpegurl") || !hlsNeeded) {
       video.src = src;
       const onLoaded = () => {
+        if (cancelled) return;
         setLoading(false);
         video.play().then(() => setPlaying(true)).catch(() => {
           setError("Clique em play para iniciar");
         });
       };
-      video.addEventListener("loadedmetadata", onLoaded);
-      video.addEventListener("error", () => {
+      const onError = () => {
+        if (cancelled) return;
         setLoading(false);
-        setError("Falha ao carregar o stream");
-      });
+        setError(
+          "Falha ao carregar o stream. O link pode estar offline ou bloqueado pelo provedor."
+        );
+      };
+      video.addEventListener("loadedmetadata", onLoaded);
+      video.addEventListener("error", onError);
       return () => {
+        cancelled = true;
         video.removeEventListener("loadedmetadata", onLoaded);
+        video.removeEventListener("error", onError);
+        if (hlsRef.current) {
+          hlsRef.current.destroy();
+          hlsRef.current = null;
+        }
       };
     } else {
       setLoading(false);
@@ -98,6 +138,7 @@ export default function VideoPlayer({ channel }: VideoPlayerProps) {
     }
 
     return () => {
+      cancelled = true;
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
