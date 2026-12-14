@@ -36,7 +36,8 @@ function isPrivateOrLocalIp(ip: string): boolean {
       normalized === "::1" ||
       normalized.startsWith("fc") ||
       normalized.startsWith("fd") ||
-      normalized.startsWith("fe80:")
+      normalized.startsWith("fe80:") ||
+      normalized.startsWith("ff")
     ) {
       return true;
     }
@@ -45,8 +46,12 @@ function isPrivateOrLocalIp(ip: string): boolean {
     if (mapped) {
       return isPrivateOrLocalIp(mapped[1]);
     }
+
+    // IPv6 público (ex.: GitHub Pages 2606:50c0:...)
+    return false;
   }
 
+  // Formato desconhecido: bloquear por padrão
   return true;
 }
 
@@ -106,7 +111,9 @@ export async function fetchPublicUrl(
   try {
     const response = await fetch(url.toString(), {
       ...requestInit,
-      redirect: "error",
+      // Preserva redirect explícito do caller (ex.: "manual" no proxy);
+      // default seguro bloqueia redirects automáticos.
+      redirect: requestInit.redirect ?? "error",
       signal: controller.signal,
       cache: "no-store",
     });
