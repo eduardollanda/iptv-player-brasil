@@ -5,51 +5,12 @@ export interface Channel {
   logo?: string;
   group: string;
   tvgId?: string;
-  country?: string;
-  language?: string;
-  quality?: 'SD' | 'HD' | 'FHD' | '4K';
+  referrer?: string;
 }
 
-export interface Playlist {
+export interface PlaylistSource {
   id: string;
   name: string;
+  description: string;
   url: string;
-  channels: Channel[];
-  lastUpdated: Date;
-  isActive: boolean;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  icon: string;
-  keywords: string[];
-  color: string;
-}
-
-export interface Favorite {
-  channelId: string;
-  addedAt: Date;
-}
-
-export interface WatchHistory {
-  channelId: string;
-  watchedAt: Date;
-  duration: number;
-}
-
-export interface EPGProgram {
-  channelId: string;
-  title: string;
-  description?: string;
-  start: Date;
-  end: Date;
-  category?: string;
-}
-
-export interface PlayerSettings {
-  volume: number;
-  quality: 'auto' | 'high' | 'medium' | 'low';
-  autoplay: boolean;
-  pip: boolean;
 }
